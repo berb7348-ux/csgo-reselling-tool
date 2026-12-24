@@ -1,0 +1,25 @@
+{
+  "name": "skinlab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lightweight-charts": "^5.0.7",
+    "lucide-react": "^0.511.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "typescript": "^5.8.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "vitest": "^3.1.4",
+    "tailwindcss": "3.4.17",
+    "postcss": "^8",
+    "autoprefixer": "^10"
+  }
+}
