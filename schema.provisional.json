@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skinlab.local/schema.provisional.json",
+  "title": "SKINLAB provisional research_data schema 1.0",
+  "description": "PROVISIONAL integration contract. The shared schema.json requested by the project was not present in the repository, workspace, uploads, or project store. This file is not the missing shared contract. Replace it if the real schema.json is later supplied. Schema version remains 1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "schema_status",
+    "schema_file",
+    "generated_at",
+    "currency",
+    "disclaimer",
+    "sources",
+    "items",
+    "observations",
+    "population",
+    "announcements",
+    "analytics",
+    "data_gaps",
+    "collection_log"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "schema_status": { "const": "provisional" },
+    "schema_file": { "const": "schema.provisional.json" },
+    "schema_note": { "type": "string", "minLength": 1 },
+    "generated_at": { "$ref": "#/$defs/utcTimestamp" },
+    "currency": { "const": "USD" },
+    "disclaimer": { "type": "string", "minLength": 1 },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/observation" }
+    },
+    "population": { "$ref": "#/$defs/population" },
+    "announcements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/announcement" }
+    },
+    "analytics": { "$ref": "#/$defs/analytics" },
+    "data_gaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dataGap" }
+    },
+    "collection_log": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/collectionEvent" }
+    }
+  },
+  "$defs": {
+    "utcTimestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "name",
+        "homepage",
+        "access",
+        "value_domain",
+        "used_in_export",
+        "notes"
+      ],
+      "properties": {
+        "source_id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "homepage": { "type": "string", "minLength": 1 },
+        "api_base": { "type": ["string", "null"] },
+        "access": {
+          "type": "string",
+          "enum": [
+            "public_documented_api",
+            "public_documented_dataset",
+            "public_web_api_keyless",
+            "unavailable",
+            "restricted"
+          ]
+        },
+        "value_domain": {
+          "type": "string",
+          "enum": ["cash_market", "steam_wallet", "mixed", "not_applicable"]
+        },
+        "used_in_export": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id", "market_hash_name", "item_kind"],
+      "properties": {
+        "item_id": { "type": "string", "minLength": 1 },
+        "market_hash_name": { "type": "string", "minLength": 1 },
+        "item_kind": {
+          "type": "string",
+          "enum": ["skin", "case", "other"]
+        },
+        "wear": { "type": ["string", "null"] },
+        "stattrak": { "type": ["boolean", "null"] },
+        "souvenir": { "type": ["boolean", "null"] },
+        "rarity": { "type": ["string", "null"] },
+        "min_float": { "type": ["number", "null"] },
+        "max_float": { "type": ["number", "null"] },
+        "paint_index": { "type": ["string", "null"] },
+        "collection_names": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "crate_names": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "collection_availability": { "type": ["string", "null"] },
+        "characteristics_source_id": { "type": ["string", "null"] }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "item_id",
+        "source_id",
+        "observed_at",
+        "price_usd",
+        "price_type",
+        "value_domain",
+        "volume",
+        "attribution"
+      ],
+      "properties": {
+        "observation_id": { "type": "string", "minLength": 1 },
+        "item_id": { "type": "string", "minLength": 1 },
+        "source_id": { "type": "string", "minLength": 1 },
+        "observed_at": { "$ref": "#/$defs/utcTimestamp" },
+        "price_usd": { "type": ["number", "null"] },
+        "price_type": {
+          "type": "string",
+          "enum": ["listing", "completed_transaction"]
+        },
+        "price_statistic": {
+          "type": "string",
+          "enum": [
+            "lowest_listing",
+            "median_listing",
+            "mean_listing",
+            "highest_listing",
+            "suggested_listing",
+            "reported_minimum",
+            "window_min_sale",
+            "window_median_sale",
+            "window_mean_sale",
+            "window_max_sale"
+          ]
+        },
+        "value_domain": {
+          "type": "string",
+          "enum": ["cash_market", "steam_wallet"]
+        },
+        "volume": { "type": ["number", "null"] },
+        "volume_unit": {
+          "type": ["string", "null"],
+          "enum": ["listings", "completed_sales", null]
+        },
+        "window": {
+          "type": ["string", "null"],
+          "enum": ["spot", "last_24_hours", "last_7_days", "last_30_days", "last_90_days", null]
+        },
+        "listing_quantity": { "type": ["number", "null"] },
+        "notes": { "type": ["string", "null"] },
+        "attribution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "source_name", "endpoint", "retrieved_at"],
+          "properties": {
+            "source_id": { "type": "string", "minLength": 1 },
+            "source_name": { "type": "string", "minLength": 1 },
+            "endpoint": { "type": "string", "minLength": 1 },
+            "retrieved_at": { "$ref": "#/$defs/utcTimestamp" },
+            "raw_field": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "population": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "history"],
+      "properties": {
+        "current": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["player_count", "observed_at", "source_id", "attribution"],
+              "properties": {
+                "player_count": { "type": "integer", "minimum": 0 },
+                "observed_at": { "$ref": "#/$defs/utcTimestamp" },
+                "source_id": { "type": "string" },
+                "attribution": { "$ref": "#/$defs/observation/properties/attribution" }
+              }
+            }
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["observed_at", "player_count", "source_id"],
+            "properties": {
+              "observed_at": { "$ref": "#/$defs/utcTimestamp" },
+              "player_count": { "type": "integer", "minimum": 0 },
+              "source_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "announcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "announcement_id",
+        "source_id",
+        "published_at",
+        "title",
+        "url",
+        "excerpt",
+        "sentiment"
+      ],
+      "properties": {
+        "announcement_id": { "type": "string" },
+        "source_id": { "type": "string" },
+        "published_at": { "$ref": "#/$defs/utcTimestamp" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "excerpt": { "type": "string" },
+        "sentiment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "score", "method"],
+          "properties": {
+            "label": {
+              "type": "string",
+              "enum": ["positive", "negative", "neutral", "mixed"]
+            },
+            "score": { "type": "number" },
+            "method": { "type": "string" }
+          }
+        }
+      }
+    },
+    "analytics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disclaimer",
+        "volatility",
+        "liquidity",
+        "supply",
+        "anomalies",
+        "reliability"
+      ],
+      "properties": {
+        "disclaimer": { "type": "string" },
+        "volatility": { "type": "array" },
+        "liquidity": { "type": "array" },
+        "supply": { "type": "array" },
+        "anomalies": { "type": "array" },
+        "reliability": { "type": "array" }
+      }
+    },
+    "dataGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap_id", "topic", "reason", "attempted_at"],
+      "properties": {
+        "gap_id": { "type": "string" },
+        "topic": { "type": "string" },
+        "source_id": { "type": ["string", "null"] },
+        "reason": { "type": "string" },
+        "attempted_at": { "$ref": "#/$defs/utcTimestamp" },
+        "http_status": { "type": ["integer", "null"] }
+      }
+    },
+    "collectionEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "status", "retrieved_at", "detail"],
+      "properties": {
+        "source_id": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "partial", "unavailable", "skipped"]
+        },
+        "retrieved_at": { "$ref": "#/$defs/utcTimestamp" },
+        "detail": { "type": "string" },
+        "http_status": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}
