@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 from sqlalchemy import select, insert
 import storage as db
+import research
 from adapter import validate
 from analytics import series, simulate
 
@@ -77,13 +78,36 @@ async def data():
         )
 
 
-@app.post("/api/import")
-async def upload(request: Request):
+async def request_body(request: Request):
     raw = bytearray()
     async for chunk in request.stream():
         raw.extend(chunk)
         if len(raw) > 8 * 1024 * 1024:
             raise HTTPException(413, "Maximum file size is 8 MiB")
+    return bytes(raw)
+
+
+@app.api_route("/api/research", methods=["GET", "POST"])
+async def prices(request: Request):
+    # POST is a transient preview. Research aggregates never enter the archive.
+    try:
+        if request.method == "POST":
+            raw = await request_body(request)
+        else:
+            with research.SNAPSHOT.open("rb") as stream:
+                raw = stream.read(8 * 1024 * 1024 + 1)
+            if len(raw) > 8 * 1024 * 1024:
+                raise HTTPException(413, "Maximum file size is 8 MiB")
+        return await asyncio.to_thread(research.summarize, raw)
+    except OSError:
+        raise HTTPException(404, "Local research_data.json unavailable")
+    except (ValueError, OverflowError, RecursionError) as exc:
+        raise HTTPException(422, str(exc)[:200])
+
+
+@app.post("/api/import")
+async def upload(request: Request):
+    raw = await request_body(request)
     try:
         d = validate(json.loads(raw))
         json.dumps(d, allow_nan=False).encode()

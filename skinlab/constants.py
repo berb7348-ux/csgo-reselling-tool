@@ -26,9 +26,6 @@ DISCLAIMER = (
 )
 
 SCHEMA_NOTE = (
-    "PROVISIONAL schema 1.0. The shared schema.json integration contract was "
-    "not found in the repository, workspace, uploads, or project store. "
-    "research_data.json validates against schema.provisional.json only. "
-    "If the real schema.json is supplied later, regenerate the export against "
-    "that file and do not treat this provisional contract as the shared one."
+    "PROVISIONAL research snapshot 1.0 uses schema.provisional.json. "
+    "The separate historical chart archive uses schema.json."
 )

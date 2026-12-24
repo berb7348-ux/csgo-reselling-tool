@@ -2,20 +2,26 @@
 
 SKINLAB market intelligence is an independent research component. It does not include the main dashboard, analytics UI, or simulation front end.
 
-## Contract status
+## Price snapshot contract
 
-The shared `schema.json` was not available. Integrate against:
+The independent collector uses schema.provisional.json for research_data.json. The root schema.json describes the separate historical archive. [Schema status](schema-status.md) explains the distinction.
 
-- `schema.provisional.json` (provisional schema 1.0)
-- `research_data.json` (export)
+The dashboard reads only local research files, up to 8 MiB. The Intelligence Center shows records classified as skins, keyed by exact item ID. The reader uses the newest observation by UTC timestamp for each supported statistic and rejects ambiguous duplicates. The dashboard does not fetch URLs supplied by the file.
 
-If the real shared `schema.json` arrives, stop using the provisional file as the contract and regenerate the export.
+| Source | Export statistic | Dashboard use |
+| --- | --- | --- |
+| Skinport | window_median_sale | USD completed-sale median and count for a single selected window |
+| Skinport | median_listing | Median cash asking price |
+| Waxpeer | reported_minimum, cash_market | Reported cash reference |
+| Waxpeer | reported_minimum, steam_wallet | Indirect wallet reference |
+
+The default window is seven days. The other options are 24 hours, 30 days and 90 days. Each includes the period immediately before collection. Count each window once, since the minimum, mean, median and maximum share the same underlying sales. A missing median or a window with zero sales displays a dash. A missing count stays unknown. Spot values can reflect a different collection time. The source of each displayed price is declared by the export. File validation cannot independently verify the reported values.
 
 ## How the other components should read the export
 
 1. Load `research_data.json`.
 2. Reject the file if `schema_version` is not `"1.0"`.
-3. Treat `schema_status: "provisional"` as a warning that the shared contract was missing.
+3. Require `schema_status: "provisional"` for this snapshot format.
 4. Join `observations[].item_id` to `items[].item_id`.
 5. Join `observations[].source_id` to `sources[].source_id`.
 6. Keep listing prices separate from completed transactions (`price_type`).

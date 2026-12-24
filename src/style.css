@@ -281,3 +281,26 @@ progress {
     font-size: 23px;
   }
 }
+.research td small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: 10px;
+}
+.research td {
+  font-variant-numeric: tabular-nums;
+}
+.research .median {
+  font-size: 18px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.research summary {
+  cursor: pointer;
+}
+.research input[type="file"] {
+  max-width: 100%;
+}
+.research label {
+  min-width: 0;
+}

@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Chart from "./chart";
+import Research from "./Research";
 import { benchmark, sum, type Row } from "./model";
 import "./style.css";
 const pages = [
@@ -203,41 +204,49 @@ function App() {
             <small>SKINLAB &nbsp; / &nbsp; 0{page + 1}</small>
             <h2>{pages[page]}</h2>
           </div>
-          <div className="flex items-center gap-3">
-            <mark>
-              {data.mode === "synthetic" ? "SYNTHETIC DATA" : "HISTORICAL DATA"}
-            </mark>
-            <button aria-label="Reload" onClick={load}>
-              <RefreshCw size={16} />
-            </button>
-          </div>
+          {page === 5 ? (
+            <mark>RESEARCH SNAPSHOT</mark>
+          ) : (
+            <div className="flex items-center gap-3">
+              <mark>
+                {data.mode === "synthetic"
+                  ? "SYNTHETIC DATA"
+                  : "HISTORICAL DATA"}
+              </mark>
+              <button aria-label="Reload" onClick={load}>
+                <RefreshCw size={16} />
+              </button>
+            </div>
+          )}
         </header>
         {err && (
           <p role="alert" className="red">
             {err}
           </p>
         )}
-        <div className="toolbar">
-          <select
-            aria-label="Active series"
-            value={all.indexOf(r)}
-            onChange={(e) => {
-              pick(+e.target.value);
-              report(undefined);
-            }}
-          >
-            {all.map((x, i) => (
-              <option key={i} value={i}>
-                {x.category} | {x.name} · {x.group.join(" / ")}
-              </option>
-            ))}
-          </select>
-          <small>
-            {data.sources.find((s) => s.id === r.group[0])?.name} · {b.time} UTC
-            · {Math.floor((Date.now() - Date.parse(r.last)) / 86400000)} days
-            old
-          </small>
-        </div>
+        {page !== 5 && (
+          <div className="toolbar">
+            <select
+              aria-label="Active series"
+              value={all.indexOf(r)}
+              onChange={(e) => {
+                pick(+e.target.value);
+                report(undefined);
+              }}
+            >
+              {all.map((x, i) => (
+                <option key={i} value={i}>
+                  {x.category} | {x.name} · {x.group.join(" / ")}
+                </option>
+              ))}
+            </select>
+            <small>
+              {data.sources.find((s) => s.id === r.group[0])?.name} · {b.time}{" "}
+              UTC · {Math.floor((Date.now() - Date.parse(r.last)) / 86400000)}{" "}
+              days old
+            </small>
+          </div>
+        )}
         {page === 0 && (
           <>
             <Stats
@@ -327,7 +336,7 @@ function App() {
               )}
             </section>
             <button onClick={() => go(5)}>
-              Intelligence feed · Awaiting reports <ArrowUpRight size={14} />
+              View research prices <ArrowUpRight size={14} />
             </button>
           </>
         )}
@@ -562,30 +571,17 @@ function App() {
             )}
           </section>
         )}
-        {page === 5 && (
-          <section>
-            <h3>
-              Grok research <mark>OFFLINE</mark>
-            </h3>
-            {[
-              "Research reports",
-              "Community sentiment",
-              "Valve announcements",
-              "Supply changes",
-              "Data reliability",
-              "Economic events",
-            ].map((k) => (
-              <p key={k}>{k} · Awaiting integration</p>
-            ))}
-          </section>
-        )}
+        {page === 5 && <Research />}
         {page === 6 && (
           <>
             <section>
               <h3>
                 Data exchange <small>{data.database} · DATABASE_URL</small>
               </h3>
-              <p>Import replaces the active archive. Export a backup first.</p>
+              <p>
+                Import replaces the active chart archive. Export a backup first.
+                Preview research_data.json in Intelligence Center.
+              </p>
               <div className="toolbar">
                 <input
                   type="file"
