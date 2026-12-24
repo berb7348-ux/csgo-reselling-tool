@@ -23,3 +23,7 @@ Open the local server on port 8765. API documentation is at /docs. Test with `.v
 Use Settings to export before replacing the archive. Load demo.json to restore fictional data. Select a series in the top menu to set the comparison group. Chart dates use UTC. The heatmap and latest volume use the last interval available for each series, which can differ in date. Missing volume displays as a dash. No execution or financial account credentials are needed.
 
 See [architecture](ARCHITECTURE.md) and [integration](INTEGRATION.md). Charts use [TradingView Lightweight Charts](https://www.tradingview.com/), copyright TradingView, Inc., Apache 2.0. See the package NOTICE and LICENSE.
+
+## Market intelligence
+
+The **Intelligence Center** reads the local research snapshot separately from the historical chart archive. See [research integration](docs/integration.md), [sources](docs/data-sources.md) and [methodology](docs/methodology.md). The independent Python package lives under `skinlab/`. Verify an export with `python -m skinlab validate --input research_data.json` in the activated environment.

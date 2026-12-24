@@ -6,3 +6,7 @@ dist/
 __pycache__/
 .pytest_cache/
 *.pid
+*.py[cod]
+venv/
+*.zip
+.mypy_cache/
