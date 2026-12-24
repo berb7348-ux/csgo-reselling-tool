@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from skinlab.schema import load_json, validate_research_data
+from skinlab.schema import active_schema_path, load_json, validate_research_data
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -10,7 +10,11 @@ def test_provisional_schema_is_labeled():
     schema = load_json(ROOT / "schema.provisional.json")
     assert "PROVISIONAL" in schema["description"]
     assert schema["properties"]["schema_status"]["const"] == "provisional"
-    assert not (ROOT / "schema.json").exists()
+    assert active_schema_path() == ROOT / "schema.provisional.json"
+    archive = load_json(ROOT / "schema.json")
+    assert "mode" in archive["required"]
+    assert "observations" in schema["required"]
+    assert validate_research_data(load_json(ROOT / "research_data.json"), archive)
 
 
 def test_research_data_validates_and_meets_contract():

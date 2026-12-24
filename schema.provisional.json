@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://skinlab.local/schema.provisional.json",
   "title": "SKINLAB provisional research_data schema 1.0",
-  "description": "PROVISIONAL integration contract. The shared schema.json requested by the project was not present in the repository, workspace, uploads, or project store. This file is not the missing shared contract. Replace it if the real schema.json is later supplied. Schema version remains 1.0.",
+  "description": "PROVISIONAL research snapshot 1.0. The historical chart archive uses a separate schema.json contract.",
   "type": "object",
   "additionalProperties": false,
   "required": [

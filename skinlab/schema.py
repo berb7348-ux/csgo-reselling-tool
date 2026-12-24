@@ -12,12 +12,10 @@ from skinlab.timeutil import is_z_timestamp
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVISIONAL_SCHEMA_PATH = ROOT / "schema.provisional.json"
-SHARED_SCHEMA_PATH = ROOT / "schema.json"
 
 
 def active_schema_path() -> Path:
-    if SHARED_SCHEMA_PATH.is_file():
-        return SHARED_SCHEMA_PATH
+    """The research export and the chart archive have separate v1 contracts."""
     return PROVISIONAL_SCHEMA_PATH
 
 
@@ -30,7 +28,8 @@ def validate_research_data(payload: dict[str, Any], schema: dict[str, Any] | Non
     schema = schema or load_json(active_schema_path())
     validator = Draft202012Validator(schema)
     errors = [f"{'/'.join(str(p) for p in err.path)}: {err.message}" for err in validator.iter_errors(payload)]
-    errors.extend(_contract_checks(payload))
+    if not errors:
+        errors.extend(_contract_checks(payload))
     return errors
 
 

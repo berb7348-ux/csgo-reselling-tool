@@ -1,57 +1,29 @@
-# SKINLAB market intelligence
+# SKINLAB
 
-Independent CS2 market-intelligence and research component. This repository does **not** contain the main dashboard.
+Local historical research dashboard for CS2 item data. The first launch creates 12 fictional items with 120 daily records each. Nothing connects to a marketplace or executes real orders.
 
-The package collects permitted public data, documents sources that could not be used, computes descriptive analytics, and exports `research_data.json`.
+## Windows
 
-Educational research only. No real-money trading recommendations, purchases, sales, case opening, gambling, or account automation.
+Install Python 3.12 with the Windows launcher and Node.js 22.12+ (24 recommended). Run setup.bat, then start.bat. The browser opens after the API responds. Use stop.bat from the same folder to stop the server. Rebuild after frontend changes. Windows launchers have only been reviewed on Linux.
 
-## Schema
+## Linux / development
 
-The shared `schema.json` contract was not found. This project therefore ships a clearly labeled provisional contract:
+Run these commands in the repository root with Python 3.12 and Node.js 24.
 
-- `schema.provisional.json`
-- export field `"schema_status": "provisional"`
-- details in `docs/schema-status.md`
-
-`research_data.json` validates against the provisional schema at version 1.0.
-
-## Install
-
-```bash
-python3 -m pip install -r requirements.txt
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm ci
+npm run build
+.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8765
 ```
 
-## Collect and validate
+Open the local server on port 8765. API documentation is at /docs. Test with `.venv/bin/python -m pytest -q` and `npm test`. Windows uses .venv\Scripts\python.exe.
 
-```bash
-python3 -m skinlab collect --output research_data.json
-python3 -m skinlab validate --input research_data.json
-```
+Use Settings to export before replacing the archive. Load demo.json to restore fictional data. Select a series in the top menu to set the comparison group. Chart dates use UTC. The heatmap and latest volume use the last interval available for each series, which can differ in date. Missing volume displays as a dash. No execution or financial account credentials are needed.
 
-## Tests
+See [architecture](ARCHITECTURE.md) and [integration](INTEGRATION.md). Charts use [TradingView Lightweight Charts](https://www.tradingview.com/), copyright TradingView, Inc., Apache 2.0. See the package NOTICE and LICENSE.
 
-```bash
-python3 -m pytest -q
-```
+## Market intelligence
 
-## Layout
-
-- `skinlab/` Python package
-- `skinlab/sources/` public-source adapters
-- `skinlab/analytics/` volatility, liquidity, supply, anomalies, sentiment, reliability
-- `docs/data-sources.md` source research
-- `docs/methodology.md` research methodology
-- `docs/integration.md` instructions for the separate dashboard/integration work
-- `research_data.json` latest export
-
-## Data rules
-
-- USD prices only
-- UTC timestamps ending in `Z`
-- unique item, source, and observation identifiers
-- source attribution on every observation
-- `volume: null` when volume is unavailable
-- listing prices kept separate from completed transactions
-- Steam Wallet values kept separate from cash-market values
-- no fabricated observations or undocumented estimates
+The **Intelligence Center** reads the local research snapshot separately from the historical chart archive. See [research integration](docs/integration.md), [sources](docs/data-sources.md) and [methodology](docs/methodology.md). The independent Python package lives under `skinlab/`. Verify an export with `python -m skinlab validate --input research_data.json` in the activated environment.

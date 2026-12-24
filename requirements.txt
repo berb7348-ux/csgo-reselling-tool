@@ -1,4 +1,8 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+sqlalchemy==2.0.41
+jsonschema[format]==4.24.0
+pytest==8.3.5
+httpx==0.28.1
 requests>=2.31.0
 brotli>=1.1.0
-jsonschema>=4.20.0
-pytest>=8.0.0
