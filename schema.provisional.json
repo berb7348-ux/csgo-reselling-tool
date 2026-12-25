@@ -106,7 +106,21 @@
         "market_hash_name": { "type": "string", "minLength": 1 },
         "item_kind": {
           "type": "string",
-          "enum": ["skin", "case", "other"]
+          "enum": [
+            "skin",
+            "case",
+            "sticker",
+            "agent",
+            "music_kit",
+            "patch",
+            "graffiti",
+            "charm",
+            "collectible",
+            "key",
+            "container",
+            "highlight",
+            "other"
+          ]
         },
         "wear": { "type": ["string", "null"] },
         "stattrak": { "type": ["boolean", "null"] },

@@ -12,6 +12,7 @@ from skinlab.analytics.reliability import reliability_report
 from skinlab.analytics.sentiment import classify_announcements
 from skinlab.analytics.supply import supply_report
 from skinlab.analytics.volatility import volatility_report
+from skinlab.classify import build_catalog_index, classify_item
 from skinlab.constants import (
     DEFAULT_MARKET_HASH_NAMES,
     DISCLAIMER,
@@ -32,10 +33,15 @@ DEFAULT_EXPORT = ROOT / "research_data.json"
 def collect_research_data(
     market_hash_names: list[str] | None = None,
     probe_gaps: bool = True,
+    catalogs: dict[str, list[dict[str, Any]]] | None = None,
+    skinport_items: list[dict[str, Any]] | None = None,
+    skinport_history: list[dict[str, Any]] | None = None,
+    waxpeer_items: list[dict[str, Any]] | None = None,
+    retrieved_at: str | None = None,
 ) -> dict[str, Any]:
     names = list(market_hash_names or DEFAULT_MARKET_HASH_NAMES)
     wanted = set(names)
-    retrieved_at = to_z(utc_now())
+    retrieved_at = retrieved_at or to_z(utc_now())
     observations: list[dict[str, Any]] = []
     items: list[dict[str, Any]] = []
     gaps: list[dict[str, Any]] = []
@@ -46,22 +52,107 @@ def collect_research_data(
     announcements: list[dict[str, Any]] = []
 
     skins = crates = collections = None
-    try:
-        skins = bymykel.fetch_skins()
-        crates = bymykel.fetch_crates()
-        collections = bymykel.fetch_collections()
+    if catalogs is None:
+        try:
+            catalogs = bymykel.fetch_catalogs()
+        except (FetchError, ValueError) as exc:
+            catalogs = None
+            gaps.append(_gap("gap-bymykel", "Item characteristics", "bymykel_csgo_api", str(exc), retrieved_at, getattr(exc, "status_code", None)))
+            events.append(_event("bymykel_csgo_api", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+    if catalogs is not None:
+        skins = catalogs.get("skins") or []
+        crates = catalogs.get("crates") or []
+        collections = catalogs.get("collections") or []
         used_sources.add("bymykel_csgo_api")
-        events.append(_event("bymykel_csgo_api", "ok", retrieved_at, "Fetched skins, crates, and collections JSON."))
-    except (FetchError, ValueError) as exc:
-        gaps.append(_gap("gap-bymykel", "Item characteristics", "bymykel_csgo_api", str(exc), retrieved_at, getattr(exc, "status_code", None)))
-        events.append(_event("bymykel_csgo_api", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+        events.append(_event("bymykel_csgo_api", "ok", retrieved_at, "Fetched skins, crates, collections, and cosmetic catalogs."))
 
-    for name in names:
+    catalog_index = build_catalog_index(catalogs or {})
+    waxpeer_types = {
+        row.get("name"): row.get("type")
+        for row in (waxpeer_items or [])
+        if row.get("name")
+    }
+
+    if skinport_items is None:
+        try:
+            skinport_items = skinport.fetch_items()
+            used_sources.add("skinport")
+            events.append(_event("skinport", "ok", retrieved_at, f"Fetched {len(skinport_items)} Skinport listing rows."))
+        except (FetchError, ValueError) as exc:
+            skinport_items = None
+            gaps.append(_gap("gap-skinport-items", "Skinport listing prices", "skinport", str(exc), retrieved_at, getattr(exc, "status_code", None)))
+            events.append(_event("skinport", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+    elif skinport_items is not None:
+        used_sources.add("skinport")
+        events.append(_event("skinport", "ok", retrieved_at, f"Fetched {len(skinport_items)} Skinport listing rows."))
+
+    if skinport_history is None:
+        try:
+            skinport_history = skinport.fetch_sales_history(names)
+            used_sources.add("skinport")
+            events.append(_event("skinport", "ok", retrieved_at, f"Fetched Skinport sales history for {len(skinport_history)} requested names."))
+        except (FetchError, ValueError) as exc:
+            skinport_history = None
+            gaps.append(_gap("gap-skinport-history", "Skinport completed sales", "skinport", str(exc), retrieved_at, getattr(exc, "status_code", None)))
+            events.append(_event("skinport", "partial", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+    elif skinport_history is not None:
+        used_sources.add("skinport")
+        events.append(_event("skinport", "ok", retrieved_at, f"Fetched Skinport sales history for {len(skinport_history)} catalog rows."))
+
+    if waxpeer_items is None:
+        try:
+            waxpeer_items = waxpeer.fetch_prices()
+            used_sources.add("waxpeer")
+            events.append(_event("waxpeer", "ok", retrieved_at, f"Fetched {len(waxpeer_items)} Waxpeer price rows."))
+        except (FetchError, ValueError) as exc:
+            waxpeer_items = None
+            gaps.append(_gap("gap-waxpeer", "Waxpeer listing minima", "waxpeer", str(exc), retrieved_at, getattr(exc, "status_code", None)))
+            events.append(_event("waxpeer", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+        waxpeer_types = {
+            row.get("name"): row.get("type")
+            for row in (waxpeer_items or [])
+            if row.get("name")
+        }
+    elif waxpeer_items is not None:
+        used_sources.add("waxpeer")
+        events.append(_event("waxpeer", "ok", retrieved_at, f"Fetched {len(waxpeer_items)} Waxpeer price rows."))
+
+    present_names = set()
+    if skinport_items:
+        present_names.update(row.get("market_hash_name") for row in skinport_items if row.get("market_hash_name"))
+    if waxpeer_items:
+        present_names.update(row.get("name") for row in waxpeer_items if row.get("name"))
+    if skinport_history:
+        present_names.update(row.get("market_hash_name") for row in skinport_history if row.get("market_hash_name"))
+
+    export_names = [name for name in names if name in present_names]
+    missing = [name for name in names if name not in present_names]
+    for name in missing:
+        gaps.append(
+            _gap(
+                f"gap-missing-{item_id(name)}",
+                f"Requested research item {name}",
+                None,
+                "No permitted public source in this run returned this market hash name. The item was omitted rather than invented.",
+                retrieved_at,
+                None,
+            )
+        )
+
+    for name in export_names:
+        kind = classify_item(name, catalog_index=catalog_index, waxpeer_type=waxpeer_types.get(name))
         characteristics = (
-            bymykel.characteristics_for(name, skins or [], crates or [], collections or [])
-            if skins is not None
+            bymykel.characteristics_for(
+                name,
+                skins or [],
+                crates or [],
+                collections or [],
+                catalogs=catalogs,
+                item_kind=kind,
+            )
+            if catalogs is not None
             else {
-                "item_kind": "other",
+                "item_kind": kind,
                 "wear": None,
                 "stattrak": None,
                 "souvenir": None,
@@ -83,32 +174,18 @@ def collect_research_data(
             }
         )
 
-    try:
-        skinport_items = skinport.fetch_items()
+    if skinport_items is not None:
         observations.extend(skinport.listing_observations(skinport_items, wanted, retrieved_at))
-        used_sources.add("skinport")
-        events.append(_event("skinport", "ok", retrieved_at, f"Fetched {len(skinport_items)} Skinport listing rows."))
-    except (FetchError, ValueError) as exc:
-        gaps.append(_gap("gap-skinport-items", "Skinport listing prices", "skinport", str(exc), retrieved_at, getattr(exc, "status_code", None)))
-        events.append(_event("skinport", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
-
-    try:
-        history = skinport.fetch_sales_history(names)
-        observations.extend(skinport.sale_observations(history, wanted, retrieved_at))
-        used_sources.add("skinport")
-        events.append(_event("skinport", "ok", retrieved_at, f"Fetched Skinport sales history for {len(history)} requested names."))
-    except (FetchError, ValueError) as exc:
-        gaps.append(_gap("gap-skinport-history", "Skinport completed sales", "skinport", str(exc), retrieved_at, getattr(exc, "status_code", None)))
-        events.append(_event("skinport", "partial", retrieved_at, str(exc), getattr(exc, "status_code", None)))
-
-    try:
-        waxpeer_items = waxpeer.fetch_prices()
+    if skinport_history is not None:
+        observations.extend(skinport.sale_observations(skinport_history, wanted, retrieved_at))
+    if waxpeer_items is not None:
         observations.extend(waxpeer.observations(waxpeer_items, wanted, retrieved_at))
-        used_sources.add("waxpeer")
-        events.append(_event("waxpeer", "ok", retrieved_at, f"Fetched {len(waxpeer_items)} Waxpeer price rows."))
-    except (FetchError, ValueError) as exc:
-        gaps.append(_gap("gap-waxpeer", "Waxpeer listing minima", "waxpeer", str(exc), retrieved_at, getattr(exc, "status_code", None)))
-        events.append(_event("waxpeer", "unavailable", retrieved_at, str(exc), getattr(exc, "status_code", None)))
+
+    # Drop observations for names that were omitted from items.
+    declared = {row["item_id"] for row in items}
+    observations = [row for row in observations if row["item_id"] in declared or _base_item_declared(row["item_id"], declared)]
+    # Versioned Skinport rows create extra item_ids. Keep research export on unversioned research names only.
+    observations = [row for row in observations if row["item_id"] in declared]
 
     try:
         players = steam_web.fetch_current_players()
@@ -139,6 +216,10 @@ def collect_research_data(
 
     if probe_gaps:
         extra_gaps, extra_events = probe_unavailable(retrieved_at)
+        gaps.extend(extra_gaps)
+        events.extend(extra_events)
+    else:
+        extra_gaps, extra_events = _documented_skips(retrieved_at)
         gaps.extend(extra_gaps)
         events.extend(extra_events)
 
@@ -181,6 +262,20 @@ def collect_research_data(
             "http_status": None,
         }
     )
+    gaps.append(
+        {
+            "gap_id": "gap-research-export-subset",
+            "topic": "Full live catalog inside research_data.json",
+            "source_id": None,
+            "reason": (
+                "The live catalog is stored in data/live/latest.json. research_data.json keeps the "
+                "provisional observation contract for a research subset so the file stays valid and "
+                "readable. Dashboard preview currently rejects files larger than 8 MiB."
+            ),
+            "attempted_at": retrieved_at,
+            "http_status": None,
+        }
+    )
 
     observations.sort(key=lambda row: (row["observed_at"], row["observation_id"]))
     items.sort(key=lambda row: row["item_id"])
@@ -218,11 +313,75 @@ def collect_research_data(
     return payload
 
 
+def write_payload(path: Path, payload: dict[str, Any]) -> Path:
+    target = Path(path)
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    return target
+
+
 def write_research_data(path: Path | None = None, **kwargs: Any) -> Path:
     target = Path(path) if path else DEFAULT_EXPORT
     payload = collect_research_data(**kwargs)
-    target.write_text(json.dumps(payload, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
-    return target
+    return write_payload(target, payload)
+
+
+def _base_item_declared(observation_item_id: str, declared: set[str]) -> bool:
+    return any(observation_item_id.startswith(item + "-") for item in declared)
+
+
+def _documented_skips(retrieved_at: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    gaps = []
+    events = []
+    skips = [
+        (
+            "steam_community_market",
+            "Steam Community Market historical sale prices",
+            (
+                "Not requested. Valve publishes no public CS2 market-price API, and the Steam "
+                "Subscriber Agreement prohibits non-human-controlled interaction with Steam "
+                "Content and Services. Historical Steam Wallet sale series are therefore a documented gap."
+            ),
+        ),
+        (
+            "csfloat",
+            "CSFloat listings and recent sales",
+            "Not probed on this refresh. CSFloat routes expect an API key; no private keys are used.",
+        ),
+        (
+            "buff163",
+            "BUFF.163 public market prices",
+            "Not probed on this refresh. Official API requires login and a token. Prices are CNY.",
+        ),
+        (
+            "dmarket",
+            "DMarket public market items",
+            "Not probed on this refresh. Trading API requires signed keys.",
+        ),
+        (
+            "bitskins",
+            "BitSkins market search",
+            "Not probed on this refresh. API v2 requires an API key.",
+        ),
+        (
+            "reddit",
+            "Reddit community posts for sentiment",
+            "Not probed on this refresh. Community JSON requires OAuth credentials.",
+        ),
+        (
+            "steamdb",
+            "SteamDB historical prices and player counts",
+            "SteamDB has no public API and prohibits scraping. Not collected.",
+        ),
+        (
+            "csgostash",
+            "CSGOStash item pages",
+            "No official public API. Characteristics were taken from ByMykel CSGO-API instead.",
+        ),
+    ]
+    for source_id, topic, reason in skips:
+        gaps.append(_gap(f"gap-{source_id}", topic, source_id, reason, retrieved_at, None))
+        events.append(_event(source_id, "skipped", retrieved_at, reason))
+    return gaps, events
 
 
 def _event(source_id, status, retrieved_at, detail, http_status=None):

@@ -17,7 +17,7 @@ def usd_from_waxpeer_int(value: int | float | None) -> float | None:
 
 
 def fetch_prices() -> list[dict[str, Any]]:
-    payload = fetch_json(PRICES_URL, params={"game": "csgo", "minified": 0})
+    payload = fetch_json(PRICES_URL, params={"game": "csgo", "minified": 0}, timeout=90)
     if not payload.get("success"):
         raise ValueError("Waxpeer /v1/prices returned success=false")
     items = payload.get("items")
@@ -28,13 +28,13 @@ def fetch_prices() -> list[dict[str, Any]]:
 
 def observations(
     items: list[dict[str, Any]],
-    wanted: set[str],
+    wanted: set[str] | None,
     retrieved_at: str,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for item in items:
         name = item.get("name")
-        if name not in wanted:
+        if not name or (wanted is not None and name not in wanted):
             continue
         iid = item_id(name)
         count = item.get("count")

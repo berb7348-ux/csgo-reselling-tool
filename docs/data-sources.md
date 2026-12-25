@@ -1,6 +1,8 @@
 # Data sources
 
-Research date: 2026-12-24. All collection is read-only. No private API keys are used. If a source could not be fetched legally or reliably, the gap is recorded and no prices, volumes, or sentiment were invented.
+Research date: 2026-12-25. All collection is read-only. No private API keys are used. If a source could not be fetched legally or reliably, the gap is recorded and no prices, volumes, or sentiment were invented.
+
+Live refreshes ingest the full public Skinport and Waxpeer CS2 catalogs, including skins, stickers, cases, agents, music kits, patches, graffiti, charms, and other cosmetics those catalogs actually return. `research_data.json` keeps a validated research subset. The complete live snapshot is `data/live/latest.json.gz`.
 
 ## Sources used in `research_data.json`
 
@@ -13,7 +15,8 @@ Research date: 2026-12-24. All collection is read-only. No private API keys are 
   - `GET https://api.skinport.com/v1/sales/history?app_id=730&currency=USD`
 - API availability: public, documented, no key required for these two endpoints
 - Cost: free public endpoints
-- Rate limits: 8 requests / 5 minutes shared by `/items` and `/sales/history`; 1000 requests / hour global. Responses cached 5 minutes. `Accept-Encoding: br` is required.
+- Rate limits: 8 requests / 5 minutes shared by `/items` and `/sales/history`; 1000 requests / hour global. Responses cached 5 minutes. `Accept-Encoding: br` is required. Docs: https://docs.skinport.com/introduction/rate-limits. Safe refresh cadence is once every 5.5 minutes. A refresh omits `market_hash_name` on `/sales/history` so one request returns the full catalog.
+- After HTTP 429, wait a full 5-minute window with no further Skinport requests. Extra requests during a block extend the window.
 - Permitted usage: Skinport publishes these endpoints for integration. This package only reads public market statistics.
 - Value domain: cash market
 - What was taken:
@@ -32,7 +35,7 @@ Research date: 2026-12-24. All collection is read-only. No private API keys are 
 - Endpoint used: `GET https://api.waxpeer.com/v1/prices?game=csgo`
 - API availability: documented public prices endpoint, no key
 - Cost: free for this endpoint
-- Rate limits: the prices page does not publish a numeric cap; search-by-name endpoints are documented at 20 requests / minute and require a key. This package makes one catalog request.
+- Rate limits: the prices page does not publish a numeric cap; search-by-name endpoints are documented at 20 requests / minute and require a key. Waxpeer public guides describe loading the full CS2 list once and refreshing every 1-2 minutes. This package makes one catalog request per refresh and follows the slower 5.5-minute Skinport window.
 - Permitted usage: public documented price list. No buy/sell calls are made.
 - Prices: integers where `1000 = $1.00 USD`
 - Fields used:
@@ -54,11 +57,11 @@ Research date: 2026-12-24. All collection is read-only. No private API keys are 
 ### ByMykel CSGO-API
 
 - Repo: https://github.com/ByMykel/CSGO-API
-- Files used: `skins.json`, `crates.json`, `collections.json`
+- Files used: `skins.json`, `crates.json`, `collections.json`, `stickers.json`, `agents.json`, `music_kits.json`, `patches.json`, `graffiti.json`, `keychains.json`, `collectibles.json`, `keys.json`
 - API availability: public static JSON on GitHub, MIT license
 - Cost: free
 - Rate limits: GitHub raw content limits apply; this package fetches each file once
-- Used for: rarity, float range, wears, StatTrak/Souvenir flags, collections, crates, collection release dates
+- Used for: rarity, float range, wears, StatTrak/Souvenir flags, collections, crates, collection release dates, and cosmetic category labels. Catalogs are cached locally for 24 hours.
 - Limitations: unofficial extraction from game files; no prices, volumes, or unbox counts
 
 ### Steam Charts

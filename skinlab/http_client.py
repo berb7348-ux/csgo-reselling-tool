@@ -18,10 +18,17 @@ except ImportError:  # pragma: no cover
 
 
 class FetchError(Exception):
-    def __init__(self, message: str, status_code: int | None = None, body: str = ""):
+    def __init__(
+        self,
+        message: str,
+        status_code: int | None = None,
+        body: str = "",
+        retry_after: float | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.body = body
+        self.retry_after = retry_after
 
 
 def fetch_json(
@@ -51,7 +58,13 @@ def fetch_json(
     except urllib.error.HTTPError as exc:
         body = exc.read()[:300]
         snippet = body.decode("utf-8", "replace") if body else ""
-        raise FetchError(f"HTTP {exc.code} for {url}", status_code=exc.code, body=snippet) from exc
+        retry_after = _retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None)
+        raise FetchError(
+            f"HTTP {exc.code} for {url}",
+            status_code=exc.code,
+            body=snippet,
+            retry_after=retry_after,
+        ) from exc
     except urllib.error.URLError as exc:
         raise FetchError(f"network error for {url}: {exc}") from exc
 
@@ -60,6 +73,15 @@ def fetch_json(
         return json.loads(content.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise FetchError(f"invalid JSON from {url}: {exc}", status_code=status) from exc
+
+
+def _retry_after_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        return None
 
 
 def _decode_body(raw: bytes, encoding: str, url: str) -> bytes:

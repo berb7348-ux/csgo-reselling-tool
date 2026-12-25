@@ -30,15 +30,24 @@ The default window is seven days. The other options are 24 hours, 30 days and 90
 9. Display `data_gaps` rather than interpolating missing series.
 10. Show `disclaimer` on any research view.
 
+## Live prices
+
+`python3 -m skinlab refresh` fetches the full public Skinport and Waxpeer catalogs, writes `data/live/latest.json.gz`, keeps the last 12 gzipped snapshots in `data/live/history/`, and rebuilds `research_data.json` from those live rows.
+
+The live snapshot is the complete current catalog. `research_data.json` stays on the provisional observation contract and stores a research subset with full attribution, listing versus completed-sale fields, and Steam Wallet versus cash-market fields. Dashboard preview currently rejects files larger than 8 MiB, so the full catalog is not copied into `research_data.json`.
+
+Safe cadence: once every 5.5 minutes or slower. That interval is longer than Skinport's 5-minute cache and uses 2 of the 8 Skinport item-endpoint requests allowed per 5 minutes. Waxpeer documents refreshing the full `/v1/prices` list every 1-2 minutes; this package uses the slower Skinport window for the combined refresh. If a refresh is requested too soon, the command exits with status 3 and keeps the previous snapshot.
+
 ## Regenerating the export
 
 ```bash
 python3 -m pip install -r requirements.txt
-python3 -m skinlab collect --output research_data.json
+python3 -m skinlab refresh --output research_data.json
 python3 -m skinlab validate --input research_data.json
+python3 -m skinlab counts
 ```
 
-Skinport allows 8 requests per 5 minutes for the two endpoints used here. Do not poll faster than the documented cache window.
+`python3 -m skinlab collect` runs the same refresh path. Skinport allows 8 requests per 5 minutes for the two endpoints used here. Do not poll faster than the documented cache window.
 
 ## Python import
 

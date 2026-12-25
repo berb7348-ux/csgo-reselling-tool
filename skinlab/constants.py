@@ -29,3 +29,38 @@ SCHEMA_NOTE = (
     "PROVISIONAL research snapshot 1.0 uses schema.provisional.json. "
     "The separate historical chart archive uses schema.json."
 )
+
+# Skinport caches /items and /sales/history for 5 minutes and asks clients to
+# wait a little longer than the cache window. 330 seconds is 5.5 minutes.
+SKINPORT_MIN_INTERVAL_SECONDS = 330
+WAXPEER_MIN_INTERVAL_SECONDS = 120
+REFRESH_MIN_INTERVAL_SECONDS = SKINPORT_MIN_INTERVAL_SECONDS
+LIVE_HISTORY_LIMIT = 12
+BYMYKEL_CACHE_TTL_SECONDS = 24 * 60 * 60
+
+ITEM_KINDS = (
+    "skin",
+    "case",
+    "sticker",
+    "agent",
+    "music_kit",
+    "patch",
+    "graffiti",
+    "charm",
+    "collectible",
+    "key",
+    "container",
+    "highlight",
+    "other",
+)
+
+RESEARCH_CATEGORY_QUOTAS = {
+    "sticker": 3,
+    "agent": 2,
+    "music_kit": 2,
+    "patch": 2,
+    "graffiti": 2,
+    "charm": 2,
+    "collectible": 1,
+    "container": 2,
+}

@@ -4,6 +4,8 @@
 
 In Intelligence Center, **Reload local snapshot** reads the root research_data.json file through GET /api/research. **Preview research JSON** sends a local file to POST /api/research for temporary display. Both requests validate the provisional format and return summaries. Neither changes the chart archive. Leaving the page clears the preview. The dashboard does not contact a marketplace. See [research integration](docs/integration.md) for field mappings.
 
+The complete live catalog lives in `data/live/latest.json.gz` and is updated by `python3 -m skinlab refresh`. Intelligence Center continues to read `research_data.json`. Refresh at most once every 5.5 minutes.
+
 ## Historical chart archive
 
 Settings accepts only the nested root schema.json format (Draft 2020-12). The application never executes imported data or follows source URLs.
