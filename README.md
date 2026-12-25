@@ -4,7 +4,14 @@ Local historical research dashboard for CS2 item data. The first launch creates 
 
 ## Windows
 
-Install Python 3.12 with the Windows launcher and Node.js 22.12+ (24 recommended). Run setup.bat, then start.bat. The browser opens after the API responds. Use stop.bat from the same folder to stop the server. Rebuild after frontend changes. Windows launchers have only been reviewed on Linux.
+Extract the entire ZIP into a writable folder. Double-click **start.bat** and leave its window open.
+
+- A portable Windows x64 package includes a runtime folder and the compiled dashboard. No separate installation is needed.
+- A source ZIP from GitHub needs Python 3.11–3.13 with venv and Node.js 22+ with npm. Python 3.12 and Node.js 24 LTS are recommended. On the first run, start.bat runs setup.bat automatically. To rebuild or repair the source installation, run setup.bat again.
+
+When **SKINLAB is ready** appears, the browser should open. If it doesn't, paste the exact address printed in the console into the browser on the same PC. The default port is 8765. If occupied, the launcher selects a free port. Use **stop.bat** in that folder to shut down.
+
+If startup fails, the console stays open. For source installations, setup.log contains the installation output. Keep the last few lines of the error for troubleshooting and redact personal paths and credentials before sharing. The local database stays in the application folder, so keep the folder if it contains data you need.
 
 ## Linux / development
 

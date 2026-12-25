@@ -1,4 +1,29 @@
 @echo off
-cd /d "%~dp0"
-if not exist dist\index.html (echo Run setup.bat first & exit /b 1)
-powershell -NoProfile -Command "$ErrorActionPreference='Stop'; if(Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue){throw 'Port busy'}; $p=Start-Process '.venv\Scripts\python.exe' -ArgumentList '-m uvicorn main:app --host 127.0.0.1 --port 8765' -PassThru; Set-Content skinlab.pid $p.Id; for($i=0;$i -lt 30;$i++){Start-Sleep -Seconds 1; if($p.HasExited){throw 'Server exited'}; try{$d=Invoke-RestMethod http://127.0.0.1:8765/api/data; if($d.rows.Count){Start-Process http://127.0.0.1:8765; exit 0}}catch{}}; throw 'Startup timeout'"
+setlocal
+cd /d "%~dp0" || goto :folder
+if not exist "launch.py" goto :folder
+set "APP_PYTHON=.venv\Scripts\python.exe"
+if exist "runtime\python.exe" (
+    set "APP_PYTHON=runtime\python.exe"
+    goto :run
+)
+if not exist ".venv\Scripts\python.exe" goto :install
+if not exist "dist\index.html" goto :install
+goto :run
+
+:install
+call setup.bat auto
+if errorlevel 1 exit /b 1
+
+:run
+echo Starting SKINLAB. Keep this window open while using the dashboard.
+"%APP_PYTHON%" -u launch.py
+if not errorlevel 1 exit /b 0
+echo SKINLAB could not start. See the error above. Check that the ZIP is fully extracted into a writable folder.
+goto :stop
+
+:folder
+echo Extract the entire ZIP first, then double-click start.bat in the folder containing launch.py.
+:stop
+if not defined SKINLAB_NO_PAUSE pause
+exit /b 1
