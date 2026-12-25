@@ -10,3 +10,5 @@ __pycache__/
 venv/
 *.zip
 .mypy_cache/
+setup.log
+.skinlab-port
