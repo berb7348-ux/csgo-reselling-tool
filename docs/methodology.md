@@ -20,6 +20,8 @@ Interpretation rules:
 
 Supply change is computed only when two listing-quantity snapshots exist. A single export stores current quantity and leaves change null.
 
+Live refreshes keep a short gzipped history of catalog snapshots so later runs can compare listing quantities. The research export still reports change as null unless two quantity observations are present in that export.
+
 ## Community sentiment
 
 Preferred inputs would be public posts with a documented API and permission to read them. Reddit was unavailable without credentials, so community sentiment is a recorded gap.

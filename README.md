@@ -26,4 +26,14 @@ See [architecture](ARCHITECTURE.md) and [integration](INTEGRATION.md). Charts us
 
 ## Market intelligence
 
-The **Intelligence Center** reads the local research snapshot separately from the historical chart archive. See [research integration](docs/integration.md), [sources](docs/data-sources.md) and [methodology](docs/methodology.md). The independent Python package lives under `skinlab/`. Verify an export with `python -m skinlab validate --input research_data.json` in the activated environment.
+The **Intelligence Center** reads the local research snapshot separately from the historical chart archive. See [research integration](docs/integration.md), [sources](docs/data-sources.md), [live refresh](docs/live-refresh.md) and [methodology](docs/methodology.md). The independent Python package lives under `skinlab/`. Verify an export with `python -m skinlab validate --input research_data.json` in the activated environment.
+
+Live public prices for skins and other cosmetics are stored in `data/live/latest.json.gz`. Refresh them with:
+
+```sh
+python3 -m skinlab refresh
+python3 -m skinlab counts
+python3 -m skinlab validate --input research_data.json
+```
+
+Wait at least 5.5 minutes between refreshes. Skinport caches `/v1/items` and `/v1/sales/history` for 5 minutes and limits those two endpoints to 8 requests per 5 minutes. A refresh uses two Skinport requests and one Waxpeer catalog request. Do not poll faster than that window. After HTTP 429, wait a full 5-minute window with no Skinport requests.

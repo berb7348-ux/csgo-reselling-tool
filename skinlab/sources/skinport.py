@@ -19,21 +19,22 @@ def fetch_items() -> list[dict[str, Any]]:
         ITEMS_URL,
         params={"app_id": APP_ID_CS2, "currency": CURRENCY, "tradable": 0},
         headers=HEADERS,
+        timeout=90,
     )
     if not isinstance(payload, list):
         raise ValueError("Skinport /v1/items did not return a list")
     return payload
 
 
-def fetch_sales_history(market_hash_names: list[str]) -> list[dict[str, Any]]:
+def fetch_sales_history(market_hash_names: list[str] | None = None) -> list[dict[str, Any]]:
+    params: dict[str, Any] = {"app_id": APP_ID_CS2, "currency": CURRENCY}
+    if market_hash_names:
+        params["market_hash_name"] = ",".join(market_hash_names)
     payload = fetch_json(
         HISTORY_URL,
-        params={
-            "app_id": APP_ID_CS2,
-            "currency": CURRENCY,
-            "market_hash_name": ",".join(market_hash_names),
-        },
+        params=params,
         headers=HEADERS,
+        timeout=120,
     )
     if not isinstance(payload, list):
         raise ValueError("Skinport /v1/sales/history did not return a list")
@@ -52,13 +53,13 @@ def _attribution(endpoint: str, retrieved_at: str, raw_field: str) -> dict[str, 
 
 def listing_observations(
     items: list[dict[str, Any]],
-    wanted: set[str],
+    wanted: set[str] | None,
     retrieved_at: str,
 ) -> list[dict[str, Any]]:
     observations: list[dict[str, Any]] = []
     for row in items:
         name = row.get("market_hash_name")
-        if name not in wanted:
+        if not name or (wanted is not None and name not in wanted):
             continue
         if row.get("currency") not in (None, CURRENCY):
             continue
@@ -102,7 +103,7 @@ def listing_observations(
 
 def sale_observations(
     rows: list[dict[str, Any]],
-    wanted: set[str],
+    wanted: set[str] | None,
     retrieved_at: str,
 ) -> list[dict[str, Any]]:
     observations: list[dict[str, Any]] = []
@@ -120,7 +121,7 @@ def sale_observations(
     ]
     for row in rows:
         name = row.get("market_hash_name")
-        if name not in wanted:
+        if not name or (wanted is not None and name not in wanted):
             continue
         if row.get("currency") not in (None, CURRENCY):
             continue
